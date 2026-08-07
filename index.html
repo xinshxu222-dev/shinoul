@@ -3,595 +3,779 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#5b21b6" />
-  <meta name="description" content="로또 6/45 번호 추첨기 - 모바일에서 바로 사용하세요" />
-  <title>로또 번호 추첨기</title>
+  <meta name="theme-color" content="#4c1d95" />
+  <meta name="description" content="1~1235회 실제 당첨 데이터 통계 기반 로또 번호 생성기" />
+  <title>로또 번호 추첨기 · 통계 기반</title>
   <style>
     :root {
-      --bg1: #4c1d95;
-      --bg2: #6d28d9;
+      --bg1: #3b0764;
+      --bg2: #5b21b6;
       --card: rgba(255, 255, 255, 0.08);
       --card-border: rgba(255, 255, 255, 0.15);
       --text: #f5f3ff;
       --muted: #c4b5fd;
       --accent: #fbbf24;
+      --hot: #ff7272;
+      --cold: #69c8f2;
     }
-
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    html, body {
-      margin: 0;
-      padding: 0;
-    }
-
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; }
     body {
-      min-height: 100vh;
-      min-height: 100dvh;
+      min-height: 100vh; min-height: 100dvh;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo",
         "Noto Sans KR", Roboto, "Helvetica Neue", Arial, sans-serif;
-      background: linear-gradient(160deg, var(--bg1), var(--bg2) 55%, #7c3aed);
+      background: linear-gradient(165deg, var(--bg1), var(--bg2) 60%, #6d28d9);
       color: var(--text);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
-      user-select: none;
-      -webkit-user-select: none;
+      display: flex; flex-direction: column; align-items: center;
+      padding: 22px 14px calc(28px + env(safe-area-inset-bottom));
+      -webkit-user-select: none; user-select: none;
     }
-
-    header {
-      text-align: center;
-      margin-bottom: 20px;
-    }
-
-    h1 {
-      font-size: 1.6rem;
-      margin: 0 0 4px;
-      letter-spacing: -0.02em;
-    }
-
-    header p {
-      margin: 0;
-      color: var(--muted);
-      font-size: 0.85rem;
-    }
-
+    header { text-align: center; margin-bottom: 16px; }
+    h1 { font-size: 1.5rem; margin: 0 0 4px; letter-spacing: -0.02em; }
+    header p { margin: 0; color: var(--muted); font-size: 0.82rem; }
     .card {
-      width: 100%;
-      max-width: 440px;
-      background: var(--card);
-      border: 1px solid var(--card-border);
-      border-radius: 20px;
-      padding: 22px 18px;
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
+      width: 100%; max-width: 460px;
+      background: var(--card); border: 1px solid var(--card-border);
+      border-radius: 20px; padding: 20px 16px; margin-bottom: 16px;
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
       box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
     }
+    .card h2 {
+      font-size: 1rem; margin: 0 0 14px; display: flex;
+      align-items: center; gap: 8px; color: var(--text);
+    }
+    .card h2 .sub { font-size: 0.72rem; color: var(--muted); font-weight: 400; margin-left: auto; }
 
+    /* ---- Mode selector ---- */
+    .modes { display: flex; gap: 8px; margin-bottom: 16px; }
+    .mode-btn {
+      flex: 1; padding: 11px 6px; border-radius: 12px; cursor: pointer;
+      border: 1px solid var(--card-border); background: rgba(255,255,255,0.06);
+      color: var(--muted); font-size: 0.82rem; font-weight: 600; text-align: center;
+      transition: all 0.15s; line-height: 1.3;
+    }
+    .mode-btn small { display: block; font-size: 0.66rem; font-weight: 400; opacity: 0.8; margin-top: 2px; }
+    .mode-btn.active {
+      background: rgba(251, 191, 36, 0.16); border-color: var(--accent); color: var(--text);
+    }
+
+    /* ---- Balls ---- */
     .balls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      justify-content: center;
-      align-items: center;
-      min-height: 58px;
-      margin-bottom: 6px;
+      display: flex; flex-wrap: wrap; gap: 9px; justify-content: center;
+      align-items: center; min-height: 54px; margin-bottom: 4px;
     }
-
     .ball {
-      width: 52px;
-      height: 52px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 700;
-      font-size: 1.25rem;
-      color: #fff;
-      box-shadow: inset -3px -4px 6px rgba(0, 0, 0, 0.25),
-        0 3px 6px rgba(0, 0, 0, 0.3);
-      opacity: 0;
-      transform: scale(0.2) translateY(-14px);
-      animation: pop 0.45s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
+      width: 50px; height: 50px; border-radius: 50%; display: flex;
+      align-items: center; justify-content: center; font-weight: 700;
+      font-size: 1.2rem; color: #fff;
+      box-shadow: inset -3px -4px 6px rgba(0,0,0,0.25), 0 3px 6px rgba(0,0,0,0.3);
+      opacity: 0; transform: scale(0.2) translateY(-14px);
+      animation: pop 0.42s cubic-bezier(0.18,0.89,0.32,1.28) forwards;
     }
+    @keyframes pop { to { opacity: 1; transform: scale(1) translateY(0); } }
+    .placeholder { width: 50px; height: 50px; border-radius: 50%; border: 2px dashed rgba(255,255,255,0.22); }
+    .c1 { background:#fbc400; color:#3a2c00; }
+    .c2 { background:#69c8f2; color:#073042; }
+    .c3 { background:#ff7272; }
+    .c4 { background:#aaaaaa; }
+    .c5 { background:#b0d840; color:#223300; }
+    .bonus-wrap { display:flex; align-items:center; justify-content:center; gap:9px; margin-top:12px; min-height:34px; }
+    .bonus-wrap .ball { width:42px; height:42px; font-size:1rem; }
+    .plus { font-size:1.3rem; font-weight:700; color:var(--muted); }
 
-    @keyframes pop {
-      to {
-        opacity: 1;
-        transform: scale(1) translateY(0);
-      }
+    .why {
+      margin-top: 12px; font-size: 0.76rem; color: var(--muted);
+      background: rgba(0,0,0,0.16); border-radius: 12px; padding: 10px 12px;
+      line-height: 1.55; display: none;
     }
+    .why b { color: var(--text); font-weight: 600; }
 
-    .placeholder {
-      width: 52px;
-      height: 52px;
-      border-radius: 50%;
-      border: 2px dashed rgba(255, 255, 255, 0.25);
-    }
-
-    /* Number color ranges (Korean lotto convention) */
-    .c1 { background: #fbc400; color: #3a2c00; } /* 1-10 yellow */
-    .c2 { background: #69c8f2; color: #073042; } /* 11-20 blue */
-    .c3 { background: #ff7272; }                 /* 21-30 red */
-    .c4 { background: #aaaaaa; }                 /* 31-40 gray */
-    .c5 { background: #b0d840; color: #223300; } /* 41-45 green */
-
-    .bonus-wrap {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      margin-top: 14px;
-      color: var(--muted);
-      font-size: 0.9rem;
-      min-height: 34px;
-    }
-
-    .bonus-wrap .ball {
-      width: 44px;
-      height: 44px;
-      font-size: 1.05rem;
-    }
-
-    .plus {
-      font-size: 1.4rem;
-      font-weight: 700;
-      color: var(--muted);
-    }
-
-    .controls {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      margin-top: 18px;
-    }
-
-    .row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      font-size: 0.92rem;
-      color: var(--muted);
-    }
-
-    .stepper {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
-
+    /* ---- Controls ---- */
+    .controls { display:flex; flex-direction:column; gap:12px; margin-top:16px; }
+    .row { display:flex; align-items:center; justify-content:space-between; gap:12px; font-size:0.9rem; color:var(--muted); }
+    .stepper { display:flex; align-items:center; gap:4px; }
     .stepper button {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
-      border: 1px solid var(--card-border);
-      background: rgba(255, 255, 255, 0.1);
-      color: var(--text);
-      font-size: 1.2rem;
-      font-weight: 700;
-      cursor: pointer;
+      width:34px; height:34px; border-radius:10px; border:1px solid var(--card-border);
+      background:rgba(255,255,255,0.1); color:var(--text); font-size:1.2rem; font-weight:700; cursor:pointer;
     }
-
-    .stepper span {
-      min-width: 46px;
-      text-align: center;
-      font-weight: 700;
-      color: var(--text);
-    }
-
+    .stepper span { min-width:46px; text-align:center; font-weight:700; color:var(--text); }
     .toggle {
-      position: relative;
-      width: 46px;
-      height: 26px;
-      border-radius: 20px;
-      background: rgba(255, 255, 255, 0.18);
-      cursor: pointer;
-      transition: background 0.2s;
-      flex-shrink: 0;
+      position:relative; width:46px; height:26px; border-radius:20px;
+      background:rgba(255,255,255,0.18); cursor:pointer; transition:background 0.2s; flex-shrink:0;
     }
-
-    .toggle.on {
-      background: var(--accent);
-    }
-
+    .toggle.on { background:var(--accent); }
     .toggle::after {
-      content: "";
-      position: absolute;
-      top: 3px;
-      left: 3px;
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      background: #fff;
-      transition: transform 0.2s;
+      content:""; position:absolute; top:3px; left:3px; width:20px; height:20px;
+      border-radius:50%; background:#fff; transition:transform 0.2s;
     }
-
-    .toggle.on::after {
-      transform: translateX(20px);
-    }
-
+    .toggle.on::after { transform:translateX(20px); }
     .btn {
-      border: none;
-      border-radius: 16px;
-      padding: 16px;
-      font-size: 1.1rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: transform 0.08s, filter 0.15s;
-      color: #3a2c00;
-      background: linear-gradient(135deg, #fbbf24, #f59e0b);
-      box-shadow: 0 6px 18px rgba(245, 158, 11, 0.35);
+      border:none; border-radius:16px; padding:16px; font-size:1.08rem; font-weight:700;
+      cursor:pointer; transition:transform 0.08s, filter 0.15s; color:#3a2c00;
+      background:linear-gradient(135deg,#fbbf24,#f59e0b); box-shadow:0 6px 18px rgba(245,158,11,0.35);
     }
-
-    .btn:active {
-      transform: scale(0.97);
-      filter: brightness(0.95);
-    }
-
+    .btn:active { transform:scale(0.97); filter:brightness(0.95); }
     .btn.secondary {
-      color: var(--text);
-      background: rgba(255, 255, 255, 0.12);
-      box-shadow: none;
-      border: 1px solid var(--card-border);
-      padding: 12px;
-      font-size: 0.95rem;
+      color:var(--text); background:rgba(255,255,255,0.12); box-shadow:none;
+      border:1px solid var(--card-border); padding:12px; font-size:0.92rem;
     }
 
-    .history {
-      width: 100%;
-      max-width: 440px;
-      margin-top: 22px;
+    /* ---- Multi-game extra lines ---- */
+    .extra-games { margin-top:14px; display:flex; flex-direction:column; gap:8px; }
+    .game-line {
+      display:flex; flex-wrap:wrap; gap:5px; align-items:center;
+      background:rgba(255,255,255,0.05); border:1px solid var(--card-border);
+      border-radius:12px; padding:8px 10px;
     }
+    .game-line .tag { font-size:0.72rem; color:var(--muted); font-weight:700; margin-right:2px; }
+    .game-line .ball { width:30px; height:30px; font-size:0.78rem; opacity:1; transform:none; animation:none;
+      box-shadow: inset -2px -2px 3px rgba(0,0,0,0.2); }
+    .game-line .plus { font-size:0.95rem; }
 
-    .history-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 10px;
-      color: var(--muted);
-      font-size: 0.9rem;
+    /* ---- Stats dashboard ---- */
+    .stat-block { margin-bottom: 18px; }
+    .stat-block:last-child { margin-bottom: 0; }
+    .stat-title { font-size:0.85rem; color:var(--text); font-weight:700; margin:0 0 8px; }
+    .stat-desc { font-size:0.72rem; color:var(--muted); margin:0 0 10px; line-height:1.5; }
+    .freq-grid { display:grid; grid-template-columns:repeat(9, 1fr); gap:4px; }
+    .freq-cell {
+      position:relative; aspect-ratio:1; border-radius:7px; display:flex;
+      flex-direction:column; align-items:center; justify-content:center;
+      font-size:0.62rem; overflow:hidden; background:rgba(255,255,255,0.05);
     }
+    .freq-cell .fill { position:absolute; left:0; bottom:0; width:100%; background:rgba(251,191,36,0.35); z-index:0; }
+    .freq-cell .n { position:relative; z-index:1; font-weight:700; font-size:0.72rem; color:var(--text); }
+    .freq-cell .ct { position:relative; z-index:1; color:var(--muted); font-size:0.56rem; }
+    .freq-cell.hot .fill { background:rgba(255,114,114,0.5); }
+    .freq-cell.cold .fill { background:rgba(105,200,242,0.45); }
 
-    .history-head button {
-      background: none;
-      border: none;
-      color: var(--muted);
-      font-size: 0.82rem;
-      cursor: pointer;
-      text-decoration: underline;
+    .chips { display:flex; flex-wrap:wrap; gap:6px; }
+    .chip {
+      font-size:0.74rem; padding:5px 9px; border-radius:20px;
+      background:rgba(255,255,255,0.08); border:1px solid var(--card-border); color:var(--text);
     }
+    .chip.hot { background:rgba(255,114,114,0.18); border-color:rgba(255,114,114,0.4); }
+    .chip.cold { background:rgba(105,200,242,0.16); border-color:rgba(105,200,242,0.4); }
 
+    .bar-row { display:flex; align-items:center; gap:8px; margin-bottom:6px; font-size:0.72rem; }
+    .bar-row .lbl { width:96px; flex-shrink:0; color:var(--muted); }
+    .bar-track { flex:1; height:16px; background:rgba(255,255,255,0.06); border-radius:8px; overflow:hidden; }
+    .bar-fill { height:100%; background:linear-gradient(90deg,#a78bfa,#fbbf24); border-radius:8px; }
+    .bar-row .pct { width:44px; text-align:right; color:var(--text); font-weight:600; }
+
+    .accordion-btn {
+      width:100%; background:none; border:none; color:var(--muted); cursor:pointer;
+      font-size:0.82rem; padding:6px 0; display:flex; align-items:center; justify-content:center; gap:6px;
+    }
+    .collapsible { overflow:hidden; transition:max-height 0.3s ease; }
+
+    /* ---- History ---- */
+    .history-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+    .history-head span { color:var(--muted); font-size:0.85rem; }
+    .history-head button { background:none; border:none; color:var(--muted); font-size:0.8rem; cursor:pointer; text-decoration:underline; }
     .hist-item {
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid var(--card-border);
-      border-radius: 14px;
-      padding: 10px 12px;
-      margin-bottom: 8px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      align-items: center;
+      background:rgba(255,255,255,0.06); border:1px solid var(--card-border);
+      border-radius:14px; padding:10px 12px; margin-bottom:8px;
+      display:flex; flex-wrap:wrap; gap:6px; align-items:center;
     }
-
-    .hist-item .mini {
-      width: 30px;
-      height: 30px;
-      font-size: 0.8rem;
-      box-shadow: inset -2px -2px 3px rgba(0, 0, 0, 0.2);
-      opacity: 1;
-      transform: none;
-      animation: none;
-    }
-
-    .hist-item .plus { font-size: 1rem; }
-
-    .hist-time {
-      width: 100%;
-      font-size: 0.72rem;
-      color: var(--muted);
-      margin-bottom: 2px;
-    }
+    .hist-item .mini { width:28px; height:28px; font-size:0.72rem; opacity:1; transform:none; animation:none;
+      box-shadow: inset -2px -2px 3px rgba(0,0,0,0.2); }
+    .hist-item .plus { font-size:0.95rem; }
+    .hist-time { width:100%; font-size:0.7rem; color:var(--muted); margin-bottom:2px; display:flex; justify-content:space-between; }
+    .hist-time .mode-tag { color:var(--accent); }
+    .empty { color:var(--muted); font-size:0.85rem; text-align:center; padding:8px 0; }
 
     footer {
-      margin-top: 26px;
-      color: var(--muted);
-      font-size: 0.72rem;
-      text-align: center;
-      line-height: 1.5;
-      max-width: 440px;
+      margin-top: 8px; color: var(--muted); font-size: 0.72rem; text-align: center;
+      line-height: 1.6; max-width: 460px;
     }
-
-    .empty {
-      color: var(--muted);
-      font-size: 0.85rem;
-      text-align: center;
-      padding: 8px 0;
+    .disclaimer {
+      background: rgba(0,0,0,0.2); border:1px solid var(--card-border); border-radius:14px;
+      padding:12px 14px; font-size:0.74rem; color:var(--muted); line-height:1.6; max-width:460px;
+      margin-top: 8px;
     }
+    .disclaimer b { color: var(--text); }
+    a { color: var(--accent); }
   </style>
 </head>
 <body>
   <header>
-    <h1>🍀 로또 번호 추첨기</h1>
-    <p>1~45 중 6개 · 행운을 빌어요!</p>
+    <h1>🍀 통계 기반 로또 생성기</h1>
+    <p id="dataInfo">실제 당첨 데이터 로딩 중…</p>
   </header>
 
+  <!-- ===== Generator card ===== -->
   <main class="card">
-    <div class="balls" id="balls" aria-live="polite">
-      <div class="placeholder"></div>
-      <div class="placeholder"></div>
-      <div class="placeholder"></div>
-      <div class="placeholder"></div>
-      <div class="placeholder"></div>
-      <div class="placeholder"></div>
+    <div class="modes">
+      <div class="mode-btn active" data-mode="stat">📊 통계 기반<small>데이터 반영</small></div>
+      <div class="mode-btn" data-mode="hot">🔥 최근 상승<small>최근 핫넘버</small></div>
+      <div class="mode-btn" data-mode="random">🎲 완전 무작위<small>공정 추첨</small></div>
+    </div>
+
+    <div class="balls" id="balls">
+      <div class="placeholder"></div><div class="placeholder"></div><div class="placeholder"></div>
+      <div class="placeholder"></div><div class="placeholder"></div><div class="placeholder"></div>
     </div>
     <div class="bonus-wrap" id="bonusWrap" style="display:none;">
-      <span class="plus">+</span>
-      <span id="bonusBall"></span>
+      <span class="plus">+</span><span id="bonusBall"></span>
     </div>
+
+    <div class="why" id="whyBox"></div>
+    <div class="extra-games" id="extraGames"></div>
 
     <div class="controls">
       <div class="row">
         <span>게임 수 (줄)</span>
         <div class="stepper">
-          <button id="dec" aria-label="게임 수 감소">−</button>
+          <button id="dec" aria-label="감소">−</button>
           <span id="gameCount">1</span>
-          <button id="inc" aria-label="게임 수 증가">+</button>
+          <button id="inc" aria-label="증가">+</button>
         </div>
       </div>
       <div class="row">
         <span>보너스 번호 표시</span>
         <div class="toggle on" id="bonusToggle" role="switch" aria-checked="true"></div>
       </div>
-      <button class="btn" id="drawBtn">번호 뽑기 🎲</button>
-      <button class="btn secondary" id="copyBtn">최근 결과 복사</button>
+      <div class="row">
+        <span>생성 근거 설명 표시</span>
+        <div class="toggle on" id="whyToggle" role="switch" aria-checked="true"></div>
+      </div>
+      <button class="btn" id="drawBtn">번호 생성 🎯</button>
+      <button class="btn secondary" id="copyBtn">결과 복사</button>
     </div>
   </main>
 
-  <section class="history" id="historySection" style="display:none;">
+  <!-- ===== Statistics dashboard ===== -->
+  <section class="card" id="statsCard">
+    <h2>📈 당첨 데이터 통계 <span class="sub" id="statsRange"></span></h2>
+
+    <div class="stat-block">
+      <p class="stat-title">번호별 출현 횟수</p>
+      <p class="stat-desc">1~45 전 회차 누적. <span style="color:var(--hot)">붉을수록 자주</span>, <span style="color:var(--cold)">푸를수록 드물게</span> 나온 번호입니다.</p>
+      <div class="freq-grid" id="freqGrid"></div>
+    </div>
+
+    <div class="stat-block">
+      <p class="stat-title">🔥 핫 / ❄️ 콜드 넘버</p>
+      <p class="stat-desc">전체 기준 최다·최소 출현 번호와, 최근 30회 기준 자주 나온 번호입니다.</p>
+      <div style="margin-bottom:8px"><span style="font-size:0.72rem;color:var(--muted)">전체 최다 </span><span class="chips" id="topChips" style="display:inline-flex"></span></div>
+      <div style="margin-bottom:8px"><span style="font-size:0.72rem;color:var(--muted)">전체 최소 </span><span class="chips" id="botChips" style="display:inline-flex"></span></div>
+      <div><span style="font-size:0.72rem;color:var(--muted)">최근 30회 </span><span class="chips" id="recentChips" style="display:inline-flex"></span></div>
+    </div>
+
+    <button class="accordion-btn" id="moreStatsBtn">▾ 조합 패턴 더 보기</button>
+    <div class="collapsible" id="moreStats" style="max-height:0">
+      <div class="stat-block" style="margin-top:14px">
+        <p class="stat-title">자주 나온 구간대 조합</p>
+        <p class="stat-desc">6개 번호가 (1~9 / 10번대 / 20번대 / 30번대 / 40번대)에 몇 개씩 걸쳤는지의 상위 패턴입니다.</p>
+        <div id="bandPatterns"></div>
+      </div>
+      <div class="stat-block">
+        <p class="stat-title">홀수 : 짝수 비율</p>
+        <div id="oddEvenBars"></div>
+      </div>
+      <div class="stat-block">
+        <p class="stat-title">6개 번호 합계 분포</p>
+        <p class="stat-desc" id="sumDesc"></p>
+        <div id="sumBars"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== History ===== -->
+  <section class="card" id="historyCard" style="display:none;">
     <div class="history-head">
-      <span>이전 추첨 기록</span>
+      <span>이전 생성 기록</span>
       <button id="clearBtn">전체 삭제</button>
     </div>
     <div id="historyList"></div>
   </section>
 
+  <div class="disclaimer">
+    <b>정직한 안내</b> — 로또는 매 회차가 서로 <b>독립 시행</b>이라, 과거에 자주 나온 번호가 앞으로 더 나올 이유는 없습니다.
+    이 도구의 통계 분석은 <b>당첨 확률을 높이지 못합니다</b>. 어떤 방식으로 뽑아도 1등 확률은 동일하게 <b>8,145,060분의 1</b>입니다.
+    통계 기반 모드는 "실제 당첨 조합들과 비슷한 모양의 번호를 재미로 만들어 보는" 용도이며, 무작위로 뽑으면
+    남과 겹칠 확률이 낮아 <b>당첨 시 분배 인원이 적어질 수</b> 있다는 정도가 유일한 실익입니다. 감당 가능한 범위에서 즐겨 주세요.
+  </div>
+
   <footer>
-    재미와 참고용 도구입니다. 번호는 완전 무작위로 생성되며 당첨을 보장하지 않습니다.<br />
-    홈 화면에 추가하면 앱처럼 사용할 수 있어요.
+    데이터: 1회~<span id="footLatest">-</span>회 실제 당첨번호 · 홈 화면에 추가하면 앱처럼 사용할 수 있어요.
   </footer>
 
+  <script src="lotto-data.js"></script>
   <script>
-    (function () {
-      "use strict";
+  (function () {
+    "use strict";
 
-      var STORAGE_KEY = "lotto_history_v1";
-      var gameCount = 1;
-      var showBonus = true;
-      var lastResults = [];
+    var STORAGE_KEY = "lotto_history_v2";
+    var state = { mode: "stat", gameCount: 1, showBonus: true, showWhy: true, last: [] };
+    var $ = function (id) { return document.getElementById(id); };
 
-      var $ = function (id) { return document.getElementById(id); };
+    var DATA = (window.LOTTO_DATA && window.LOTTO_DATA.draws) ? window.LOTTO_DATA.draws : [];
+    var META = (window.LOTTO_DATA && window.LOTTO_DATA.meta) ? window.LOTTO_DATA.meta : { latest: DATA.length, latestDate: "" };
+    var MAINS = DATA.map(function (r) { return r.slice(1, 7); });
 
-      function colorClass(n) {
-        if (n <= 10) return "c1";
-        if (n <= 20) return "c2";
-        if (n <= 30) return "c3";
-        if (n <= 40) return "c4";
-        return "c5";
+    // ---------- crypto RNG ----------
+    function randInt(max) {
+      if (window.crypto && window.crypto.getRandomValues) {
+        var arr = new Uint32Array(1);
+        var limit = Math.floor(0xffffffff / max) * max, v;
+        do { window.crypto.getRandomValues(arr); v = arr[0]; } while (v >= limit);
+        return v % max;
+      }
+      return Math.floor(Math.random() * max);
+    }
+    function randFloat() {
+      if (window.crypto && window.crypto.getRandomValues) {
+        var a = new Uint32Array(1); window.crypto.getRandomValues(a);
+        return a[0] / 4294967296;
+      }
+      return Math.random();
+    }
+    // weighted pick of one index given weights array; returns index
+    function weightedPick(weights) {
+      var total = 0, i;
+      for (i = 0; i < weights.length; i++) total += weights[i];
+      if (total <= 0) return randInt(weights.length);
+      var r = randFloat() * total;
+      for (i = 0; i < weights.length; i++) { r -= weights[i]; if (r <= 0) return i; }
+      return weights.length - 1;
+    }
+
+    // ---------- statistics ----------
+    function bandOf(n) { return n <= 9 ? 0 : n <= 19 ? 1 : n <= 29 ? 2 : n <= 39 ? 3 : 4; }
+    var BAND_RANGES = [[1,9],[10,19],[20,29],[30,39],[40,45]];
+
+    var STATS = computeStats();
+    function computeStats() {
+      var freq = new Array(46).fill(0);
+      var i, j, m;
+      for (i = 0; i < MAINS.length; i++)
+        for (j = 0; j < 6; j++) freq[MAINS[i][j]]++;
+
+      // recent window (last 30 draws)
+      var recentN = Math.min(30, MAINS.length);
+      var recFreq = new Array(46).fill(0);
+      for (i = MAINS.length - recentN; i < MAINS.length; i++)
+        for (j = 0; j < 6; j++) recFreq[MAINS[i][j]]++;
+
+      // band patterns
+      var bandMap = {};
+      for (i = 0; i < MAINS.length; i++) {
+        var c = [0,0,0,0,0];
+        for (j = 0; j < 6; j++) c[bandOf(MAINS[i][j])]++;
+        var key = c.join("");
+        bandMap[key] = (bandMap[key] || 0) + 1;
+      }
+      var bandList = Object.keys(bandMap).map(function (k) {
+        return { pat: k.split("").map(Number), count: bandMap[k] };
+      }).sort(function (a, b) { return b.count - a.count; });
+
+      // odd/even
+      var oe = {};
+      for (i = 0; i < MAINS.length; i++) {
+        var odd = 0;
+        for (j = 0; j < 6; j++) if (MAINS[i][j] % 2) odd++;
+        oe[odd] = (oe[odd] || 0) + 1;
+      }
+      // sums
+      var sums = [];
+      for (i = 0; i < MAINS.length; i++) {
+        var s = 0; for (j = 0; j < 6; j++) s += MAINS[i][j]; sums.push(s);
       }
 
-      // Fisher-Yates draw of `k` unique numbers from 1..45
-      function drawNumbers() {
-        var pool = [];
-        for (var i = 1; i <= 45; i++) pool.push(i);
-        for (var j = pool.length - 1; j > 0; j--) {
-          var r = randInt(j + 1);
-          var tmp = pool[j];
-          pool[j] = pool[r];
-          pool[r] = tmp;
+      return { freq: freq, recFreq: recFreq, recentN: recentN,
+               bandList: bandList, oe: oe, sums: sums, draws: MAINS.length };
+    }
+
+    function rank(arr, desc) {
+      var idx = [];
+      for (var n = 1; n <= 45; n++) idx.push(n);
+      idx.sort(function (a, b) { return desc ? arr[b] - arr[a] : arr[a] - arr[b]; });
+      return idx;
+    }
+
+    // ---------- generators ----------
+    // Sample a band-distribution pattern weighted by historical frequency,
+    // considering only realistic patterns (top ~40 cover the vast majority).
+    function samplePattern() {
+      var pool = STATS.bandList.slice(0, 40);
+      var w = pool.map(function (p) { return p.count; });
+      return pool[weightedPick(w)].pat;
+    }
+
+    // Build weights per number blending all-time + recent frequency.
+    function numberWeights(alpha, beta) {
+      var w = new Array(46).fill(0);
+      var maxF = Math.max.apply(null, STATS.freq.slice(1));
+      var maxR = Math.max.apply(null, STATS.recFreq.slice(1)) || 1;
+      for (var n = 1; n <= 45; n++) {
+        // normalize to ~0..1 then blend, keep a floor so every number is possible
+        var f = STATS.freq[n] / maxF;
+        var r = STATS.recFreq[n] / maxR;
+        w[n] = 0.15 + alpha * f + beta * r;
+      }
+      return w;
+    }
+
+    function pickFromBand(bandIdx, count, weights, used) {
+      var lo = BAND_RANGES[bandIdx][0], hi = BAND_RANGES[bandIdx][1];
+      var chosen = [];
+      var guard = 0;
+      while (chosen.length < count && guard++ < 500) {
+        var candidates = [], cw = [];
+        for (var n = lo; n <= hi; n++) {
+          if (!used[n] && chosen.indexOf(n) === -1) { candidates.push(n); cw.push(weights[n]); }
         }
-        var picked = pool.slice(0, 7); // 6 main + 1 bonus
-        var main = picked.slice(0, 6).sort(function (a, b) { return a - b; });
-        var bonus = picked[6];
-        return { main: main, bonus: bonus };
+        if (!candidates.length) break;
+        var pick = candidates[weightedPick(cw)];
+        chosen.push(pick);
       }
+      return chosen;
+    }
 
-      // Cryptographically strong random int in [0, max)
-      function randInt(max) {
-        if (window.crypto && window.crypto.getRandomValues) {
-          var arr = new Uint32Array(1);
-          var limit = Math.floor(0xffffffff / max) * max;
-          var v;
-          do {
-            window.crypto.getRandomValues(arr);
-            v = arr[0];
-          } while (v >= limit);
-          return v % max;
+    function generateStat(alpha, beta) {
+      var attempt = 0;
+      while (attempt++ < 60) {
+        var pat = samplePattern();
+        var weights = numberWeights(alpha, beta);
+        var used = {}; var nums = [];
+        var ok = true;
+        for (var b = 0; b < 5; b++) {
+          if (pat[b] === 0) continue;
+          var picked = pickFromBand(b, pat[b], weights, used);
+          if (picked.length < pat[b]) { ok = false; break; }
+          picked.forEach(function (n) { used[n] = true; nums.push(n); });
         }
-        return Math.floor(Math.random() * max);
+        if (!ok || nums.length !== 6) continue;
+        var sum = nums.reduce(function (a, c) { return a + c; }, 0);
+        // soft-accept: keep combos in the realistic central sum band most of the time
+        if (sum < 90 || sum > 185) { if (randFloat() > 0.15) continue; }
+        nums.sort(function (a, c) { return a - c; });
+        var bonus = pickBonus(used);
+        return { main: nums, bonus: bonus, pat: pat, sum: sum };
       }
+      return generateRandom(); // fallback
+    }
 
-      function makeBall(n, cls, delay) {
-        var el = document.createElement("div");
-        el.className = "ball " + colorClass(n) + (cls ? " " + cls : "");
-        el.textContent = n;
-        if (delay != null) el.style.animationDelay = delay + "ms";
-        return el;
+    function pickBonus(used) {
+      var pool = [];
+      for (var n = 1; n <= 45; n++) if (!used[n]) pool.push(n);
+      return pool[randInt(pool.length)];
+    }
+
+    function generateRandom() {
+      var pool = [];
+      for (var i = 1; i <= 45; i++) pool.push(i);
+      for (var j = pool.length - 1; j > 0; j--) {
+        var r = randInt(j + 1), t = pool[j]; pool[j] = pool[r]; pool[r] = t;
       }
+      var picked = pool.slice(0, 7);
+      var main = picked.slice(0, 6).sort(function (a, b) { return a - b; });
+      var sum = main.reduce(function (a, c) { return a + c; }, 0);
+      return { main: main, bonus: picked[6], pat: null, sum: sum };
+    }
 
-      function render(result) {
-        var ballsEl = $("balls");
-        ballsEl.innerHTML = "";
-        result.main.forEach(function (n, i) {
-          ballsEl.appendChild(makeBall(n, null, i * 90));
+    function generateOne() {
+      if (state.mode === "random") return generateRandom();
+      if (state.mode === "hot") return generateStat(0.4, 1.6);   // recent-weighted
+      return generateStat(1.2, 0.6);                              // all-time weighted
+    }
+
+    // ---------- explanation text ----------
+    function explain(res) {
+      if (state.mode === "random") {
+        return "<b>완전 무작위 모드</b> · 1~45를 암호학적 난수(crypto)로 공정하게 섞어 뽑았습니다. 통계 반영 없음.";
+      }
+      var bandTxt = res.pat ? res.pat.map(function (c, i) {
+        return c ? c + "개(" + ["1~9","10번대","20번대","30번대","40번대"][i] + ")" : null;
+      }).filter(Boolean).join(" + ") : "-";
+      var modeTxt = state.mode === "hot"
+        ? "<b>최근 상승 모드</b> · 최근 " + STATS.recentN + "회에 자주 나온 번호에 가중치를 크게 두었습니다."
+        : "<b>통계 기반 모드</b> · 전체 회차 출현 빈도에 가중치를 두었습니다.";
+      return modeTxt +
+        "<br>· 구간 조합: <b>" + bandTxt + "</b> (실제 당첨에서 흔한 형태를 따라감)" +
+        "<br>· 6개 합계: <b>" + res.sum + "</b> (당첨 다수가 100~175 구간)";
+    }
+
+    // ---------- rendering ----------
+    function colorClass(n) { return "c" + (bandOf(n) + 1); }
+    function makeBall(n, cls, delay) {
+      var el = document.createElement("div");
+      el.className = "ball " + colorClass(n) + (cls ? " " + cls : "");
+      el.textContent = n;
+      if (delay != null) el.style.animationDelay = delay + "ms";
+      return el;
+    }
+
+    function renderMain(res) {
+      var ballsEl = $("balls"); ballsEl.innerHTML = "";
+      res.main.forEach(function (n, i) { ballsEl.appendChild(makeBall(n, null, i * 85)); });
+      var bw = $("bonusWrap");
+      if (state.showBonus) {
+        bw.style.display = "flex";
+        var bb = $("bonusBall"); bb.innerHTML = "";
+        bb.appendChild(makeBall(res.bonus, null, 6 * 85));
+      } else { bw.style.display = "none"; }
+
+      var why = $("whyBox");
+      if (state.showWhy) { why.style.display = "block"; why.innerHTML = explain(res); }
+      else { why.style.display = "none"; }
+    }
+
+    function renderExtra(results) {
+      var box = $("extraGames"); box.innerHTML = "";
+      if (results.length <= 1) return;
+      for (var i = 1; i < results.length; i++) {
+        var line = document.createElement("div");
+        line.className = "game-line";
+        var tag = document.createElement("span");
+        tag.className = "tag"; tag.textContent = String.fromCharCode(65 + i);
+        line.appendChild(tag);
+        results[i].main.forEach(function (n) {
+          var b = document.createElement("div");
+          b.className = "ball " + colorClass(n); b.textContent = n; line.appendChild(b);
         });
-
-        var bonusWrap = $("bonusWrap");
-        if (showBonus) {
-          bonusWrap.style.display = "flex";
-          var bb = $("bonusBall");
-          bb.innerHTML = "";
-          bb.appendChild(makeBall(result.bonus, null, 6 * 90));
-        } else {
-          bonusWrap.style.display = "none";
+        if (state.showBonus) {
+          var p = document.createElement("span"); p.className = "plus"; p.textContent = "+"; line.appendChild(p);
+          var bb = document.createElement("div");
+          bb.className = "ball " + colorClass(results[i].bonus); bb.textContent = results[i].bonus; line.appendChild(bb);
         }
+        box.appendChild(line);
       }
+    }
 
-      function draw() {
-        var results = [];
-        for (var i = 0; i < gameCount; i++) results.push(drawNumbers());
-        lastResults = results;
-        // Show the first game in the big display
-        render(results[0]);
-        vibrate();
-        saveHistory(results);
-        renderHistory();
-      }
+    function draw() {
+      var results = [];
+      for (var i = 0; i < state.gameCount; i++) results.push(generateOne());
+      state.last = results;
+      renderMain(results[0]);
+      renderExtra(results);
+      if (navigator.vibrate) navigator.vibrate(30);
+      saveHistory(results);
+      renderHistory();
+    }
 
-      function vibrate() {
-        if (navigator.vibrate) navigator.vibrate(30);
-      }
-
-      function loadHistory() {
-        try {
-          return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
-        } catch (e) {
-          return [];
-        }
-      }
-
-      function saveHistory(results) {
-        var hist = loadHistory();
-        var stamp = timeLabel();
-        results.forEach(function (r) {
-          hist.unshift({ main: r.main, bonus: r.bonus, t: stamp });
+    // ---------- history ----------
+    var MODE_LABEL = { stat: "📊 통계", hot: "🔥 최근", random: "🎲 무작위" };
+    function loadHistory() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch (e) { return []; } }
+    function timeLabel() {
+      var d = new Date(), p = function (x) { return x < 10 ? "0" + x : "" + x; };
+      return d.getFullYear() + "." + p(d.getMonth()+1) + "." + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+    }
+    function saveHistory(results) {
+      var h = loadHistory(), stamp = timeLabel(), mode = state.mode;
+      results.forEach(function (r) { h.unshift({ main: r.main, bonus: r.bonus, t: stamp, m: mode }); });
+      if (h.length > 30) h = h.slice(0, 30);
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(h)); } catch (e) {}
+    }
+    function renderHistory() {
+      var h = loadHistory(), card = $("historyCard"), list = $("historyList");
+      if (!h.length) { card.style.display = "none"; return; }
+      card.style.display = "block"; list.innerHTML = "";
+      h.forEach(function (it) {
+        var item = document.createElement("div"); item.className = "hist-item";
+        var time = document.createElement("div"); time.className = "hist-time";
+        var t1 = document.createElement("span"); t1.textContent = it.t || "";
+        var t2 = document.createElement("span"); t2.className = "mode-tag"; t2.textContent = MODE_LABEL[it.m] || "";
+        time.appendChild(t1); time.appendChild(t2); item.appendChild(time);
+        it.main.forEach(function (n) {
+          var b = document.createElement("div"); b.className = "ball mini " + colorClass(n); b.textContent = n; item.appendChild(b);
         });
-        if (hist.length > 30) hist = hist.slice(0, 30);
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(hist));
-        } catch (e) {}
-      }
-
-      function timeLabel() {
-        var d = new Date();
-        function pad(x) { return x < 10 ? "0" + x : "" + x; }
-        return (
-          d.getFullYear() + "." + pad(d.getMonth() + 1) + "." + pad(d.getDate()) +
-          " " + pad(d.getHours()) + ":" + pad(d.getMinutes())
-        );
-      }
-
-      function renderHistory() {
-        var hist = loadHistory();
-        var section = $("historySection");
-        var list = $("historyList");
-        if (!hist.length) {
-          section.style.display = "none";
-          return;
+        if (it.bonus != null) {
+          var p = document.createElement("span"); p.className = "plus"; p.textContent = "+"; item.appendChild(p);
+          var bb = document.createElement("div"); bb.className = "ball mini " + colorClass(it.bonus); bb.textContent = it.bonus; item.appendChild(bb);
         }
-        section.style.display = "block";
-        list.innerHTML = "";
-        hist.forEach(function (h) {
-          var item = document.createElement("div");
-          item.className = "hist-item";
+        list.appendChild(item);
+      });
+    }
 
-          var time = document.createElement("div");
-          time.className = "hist-time";
-          time.textContent = h.t || "";
-          item.appendChild(time);
+    // ---------- copy ----------
+    function resultsToText() {
+      if (!state.last.length) return "";
+      return state.last.map(function (r, i) {
+        var line = (state.last.length > 1 ? (String.fromCharCode(65 + i) + ": ") : "") + r.main.join(", ");
+        if (state.showBonus) line += "  + " + r.bonus;
+        return line;
+      }).join("\n");
+    }
+    function flashBtn(btn, msg) {
+      var orig = btn.getAttribute("data-label") || btn.textContent;
+      btn.setAttribute("data-label", orig); btn.textContent = msg;
+      setTimeout(function () { btn.textContent = orig; }, 1200);
+    }
+    function copyResults() {
+      var text = resultsToText();
+      if (!text) { flashBtn($("copyBtn"), "먼저 번호를 생성하세요"); return; }
+      var done = function () { flashBtn($("copyBtn"), "복사됨 ✓"); };
+      if (navigator.clipboard && navigator.clipboard.writeText)
+        navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text, done); });
+      else fallbackCopy(text, done);
+    }
+    function fallbackCopy(text, done) {
+      var ta = document.createElement("textarea"); ta.value = text;
+      ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); done(); } catch (e) {}
+      document.body.removeChild(ta);
+    }
 
-          h.main.forEach(function (n) {
-            var b = document.createElement("div");
-            b.className = "ball mini " + colorClass(n);
-            b.textContent = n;
-            item.appendChild(b);
-          });
-          if (h.bonus != null) {
-            var plus = document.createElement("span");
-            plus.className = "plus";
-            plus.textContent = "+";
-            item.appendChild(plus);
-            var bonus = document.createElement("div");
-            bonus.className = "ball mini " + colorClass(h.bonus);
-            bonus.textContent = h.bonus;
-            item.appendChild(bonus);
-          }
-          list.appendChild(item);
+    // ---------- stats dashboard render ----------
+    function renderStats() {
+      $("statsRange").textContent = "1~" + META.latest + "회";
+      $("dataInfo").textContent = "실제 1~" + META.latest + "회 당첨 데이터 (" + META.latestDate + " 기준) 분석";
+      $("footLatest").textContent = META.latest;
+
+      var maxF = Math.max.apply(null, STATS.freq.slice(1));
+      var minF = Math.min.apply(null, STATS.freq.slice(1));
+      var topRank = rank(STATS.freq, true), botRank = rank(STATS.freq, false);
+      var hotSet = {}, coldSet = {};
+      topRank.slice(0, 6).forEach(function (n) { hotSet[n] = 1; });
+      botRank.slice(0, 6).forEach(function (n) { coldSet[n] = 1; });
+
+      var grid = $("freqGrid"); grid.innerHTML = "";
+      for (var n = 1; n <= 45; n++) {
+        var cell = document.createElement("div");
+        cell.className = "freq-cell" + (hotSet[n] ? " hot" : "") + (coldSet[n] ? " cold" : "");
+        var pct = (STATS.freq[n] - minF) / (maxF - minF || 1);
+        var fill = document.createElement("div"); fill.className = "fill";
+        fill.style.height = (18 + pct * 82) + "%";
+        var nn = document.createElement("div"); nn.className = "n"; nn.textContent = n;
+        var ct = document.createElement("div"); ct.className = "ct"; ct.textContent = STATS.freq[n];
+        cell.appendChild(fill); cell.appendChild(nn); cell.appendChild(ct);
+        grid.appendChild(cell);
+      }
+
+      fillChips("topChips", topRank.slice(0, 7), "hot", STATS.freq);
+      fillChips("botChips", botRank.slice(0, 7), "cold", STATS.freq);
+      var recRank = rank(STATS.recFreq, true);
+      fillChips("recentChips", recRank.slice(0, 7), "hot", STATS.recFreq);
+
+      // band patterns
+      var bp = $("bandPatterns"); bp.innerHTML = "";
+      var maxCount = STATS.bandList[0].count;
+      STATS.bandList.slice(0, 6).forEach(function (p) {
+        var txt = p.pat.map(function (c, i) {
+          return c ? c + ["","","","",""][0] + ["(1~9)","(10s)","(20s)","(30s)","(40s)"][i] : null;
         });
-      }
+        // compact label: e.g. 1·2·1·1·1
+        var label = p.pat.join("·");
+        var row = document.createElement("div"); row.className = "bar-row";
+        var l = document.createElement("span"); l.className = "lbl"; l.textContent = label;
+        var track = document.createElement("div"); track.className = "bar-track";
+        var f = document.createElement("div"); f.className = "bar-fill";
+        f.style.width = (p.count / maxCount * 100) + "%";
+        track.appendChild(f);
+        var pc = document.createElement("span"); pc.className = "pct";
+        pc.textContent = (p.count / STATS.draws * 100).toFixed(1) + "%";
+        row.appendChild(l); row.appendChild(track); row.appendChild(pc);
+        bp.appendChild(row);
+      });
 
-      function resultsToText() {
-        if (!lastResults.length) return "";
-        return lastResults
-          .map(function (r, i) {
-            var line = (lastResults.length > 1 ? (String.fromCharCode(65 + i) + ": ") : "") +
-              r.main.join(", ");
-            if (showBonus) line += "  + " + r.bonus;
-            return line;
-          })
-          .join("\n");
-      }
+      // odd/even
+      var oeBox = $("oddEvenBars"); oeBox.innerHTML = "";
+      var oeKeys = Object.keys(STATS.oe).map(Number).sort(function (a, b) { return STATS.oe[b] - STATS.oe[a]; });
+      var oeMax = STATS.oe[oeKeys[0]];
+      oeKeys.forEach(function (odd) {
+        var row = document.createElement("div"); row.className = "bar-row";
+        var l = document.createElement("span"); l.className = "lbl"; l.textContent = "홀 " + odd + " : 짝 " + (6 - odd);
+        var track = document.createElement("div"); track.className = "bar-track";
+        var f = document.createElement("div"); f.className = "bar-fill"; f.style.width = (STATS.oe[odd] / oeMax * 100) + "%";
+        track.appendChild(f);
+        var pc = document.createElement("span"); pc.className = "pct"; pc.textContent = (STATS.oe[odd] / STATS.draws * 100).toFixed(0) + "%";
+        row.appendChild(l); row.appendChild(track); row.appendChild(pc);
+        oeBox.appendChild(row);
+      });
 
-      function copyResults() {
-        var text = resultsToText();
-        if (!text) {
-          flashBtn($("copyBtn"), "먼저 번호를 뽑으세요");
-          return;
-        }
-        var done = function () { flashBtn($("copyBtn"), "복사됨 ✓"); };
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text, done); });
-        } else {
-          fallbackCopy(text, done);
-        }
-      }
+      // sums into buckets
+      var buckets = [[0,99],[100,124],[125,149],[150,174],[175,300]];
+      var labels = ["~99","100~124","125~149","150~174","175~"];
+      var counts = buckets.map(function (b) {
+        return STATS.sums.filter(function (s) { return s >= b[0] && s <= b[1]; }).length;
+      });
+      var sMax = Math.max.apply(null, counts);
+      var avg = Math.round(STATS.sums.reduce(function (a, c) { return a + c; }, 0) / STATS.sums.length);
+      $("sumDesc").textContent = "평균 합계 " + avg + " · 최소 " + Math.min.apply(null, STATS.sums) + " ~ 최대 " + Math.max.apply(null, STATS.sums);
+      var sBox = $("sumBars"); sBox.innerHTML = "";
+      counts.forEach(function (c, i) {
+        var row = document.createElement("div"); row.className = "bar-row";
+        var l = document.createElement("span"); l.className = "lbl"; l.textContent = labels[i];
+        var track = document.createElement("div"); track.className = "bar-track";
+        var f = document.createElement("div"); f.className = "bar-fill"; f.style.width = (c / sMax * 100) + "%";
+        track.appendChild(f);
+        var pc = document.createElement("span"); pc.className = "pct"; pc.textContent = (c / STATS.draws * 100).toFixed(0) + "%";
+        row.appendChild(l); row.appendChild(track); row.appendChild(pc);
+        sBox.appendChild(row);
+      });
+    }
 
-      function fallbackCopy(text, done) {
-        var ta = document.createElement("textarea");
-        ta.value = text;
-        ta.style.position = "fixed";
-        ta.style.opacity = "0";
-        document.body.appendChild(ta);
-        ta.select();
-        try { document.execCommand("copy"); done(); } catch (e) {}
-        document.body.removeChild(ta);
-      }
+    function fillChips(id, nums, cls, freqArr) {
+      var box = $(id); box.innerHTML = "";
+      nums.forEach(function (n) {
+        var c = document.createElement("span");
+        c.className = "chip " + cls;
+        c.textContent = n + " (" + freqArr[n] + ")";
+        box.appendChild(c);
+      });
+    }
 
-      function flashBtn(btn, msg) {
-        var original = btn.getAttribute("data-label") || btn.textContent;
-        btn.setAttribute("data-label", original);
-        btn.textContent = msg;
-        setTimeout(function () { btn.textContent = original; }, 1200);
-      }
+    // ---------- events ----------
+    function bindToggle(id, key, onChange) {
+      $(id).addEventListener("click", function () {
+        state[key] = !state[key];
+        this.classList.toggle("on", state[key]);
+        this.setAttribute("aria-checked", state[key] ? "true" : "false");
+        if (onChange) onChange();
+      });
+    }
 
-      // --- Event wiring ---
+    function init() {
+      if (!DATA.length) { $("dataInfo").textContent = "데이터를 불러오지 못했습니다."; }
+      renderStats();
+      renderHistory();
+
+      var modeBtns = document.querySelectorAll(".mode-btn");
+      modeBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          modeBtns.forEach(function (b) { b.classList.remove("active"); });
+          btn.classList.add("active");
+          state.mode = btn.getAttribute("data-mode");
+        });
+      });
+
       $("drawBtn").addEventListener("click", draw);
       $("copyBtn").addEventListener("click", copyResults);
-
       $("inc").addEventListener("click", function () {
-        if (gameCount < 5) { gameCount++; $("gameCount").textContent = gameCount; }
+        if (state.gameCount < 5) { state.gameCount++; $("gameCount").textContent = state.gameCount; }
       });
       $("dec").addEventListener("click", function () {
-        if (gameCount > 1) { gameCount--; $("gameCount").textContent = gameCount; }
+        if (state.gameCount > 1) { state.gameCount--; $("gameCount").textContent = state.gameCount; }
       });
-
-      $("bonusToggle").addEventListener("click", function () {
-        showBonus = !showBonus;
-        this.classList.toggle("on", showBonus);
-        this.setAttribute("aria-checked", showBonus ? "true" : "false");
-        $("bonusWrap").style.display = showBonus && lastResults.length ? "flex" : "none";
+      bindToggle("bonusToggle", "showBonus", function () {
+        $("bonusWrap").style.display = state.showBonus && state.last.length ? "flex" : "none";
+        if (state.last.length) renderExtra(state.last);
       });
-
+      bindToggle("whyToggle", "showWhy", function () {
+        var w = $("whyBox");
+        if (state.showWhy && state.last.length) { w.style.display = "block"; w.innerHTML = explain(state.last[0]); }
+        else { w.style.display = "none"; }
+      });
       $("clearBtn").addEventListener("click", function () {
         try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
         renderHistory();
       });
 
-      renderHistory();
-    })();
+      var acc = $("moreStatsBtn"), panel = $("moreStats"), open = false;
+      acc.addEventListener("click", function () {
+        open = !open;
+        panel.style.maxHeight = open ? panel.scrollHeight + "px" : "0";
+        acc.textContent = (open ? "▴ 조합 패턴 접기" : "▾ 조합 패턴 더 보기");
+      });
+    }
+
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+    else init();
+  })();
   </script>
 </body>
 </html>

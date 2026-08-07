@@ -41,9 +41,9 @@
     .card h2 .sub { font-size: 0.72rem; color: var(--muted); font-weight: 400; margin-left: auto; }
 
     /* ---- Mode selector ---- */
-    .modes { display: flex; gap: 8px; margin-bottom: 16px; }
+    .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
     .mode-btn {
-      flex: 1; padding: 11px 6px; border-radius: 12px; cursor: pointer;
+      padding: 11px 6px; border-radius: 12px; cursor: pointer;
       border: 1px solid var(--card-border); background: rgba(255,255,255,0.06);
       color: var(--muted); font-size: 0.82rem; font-weight: 600; text-align: center;
       transition: all 0.15s; line-height: 1.3;
@@ -200,8 +200,9 @@
   <!-- ===== Generator card ===== -->
   <main class="card">
     <div class="modes">
-      <div class="mode-btn active" data-mode="stat">📊 통계 기반<small>데이터 반영</small></div>
-      <div class="mode-btn" data-mode="hot">🔥 최근 상승<small>최근 핫넘버</small></div>
+      <div class="mode-btn active" data-mode="stat">📊 통계 기반<small>전체 출현 빈도</small></div>
+      <div class="mode-btn" data-mode="hot">🔥 최근 상승<small>최근 30회 핫넘버</small></div>
+      <div class="mode-btn" data-mode="balanced">⚖️ 통계+최근<small>둘을 함께 반영</small></div>
       <div class="mode-btn" data-mode="random">🎲 완전 무작위<small>공정 추첨</small></div>
     </div>
 
@@ -477,8 +478,9 @@ window.LOTTO_DATA={"meta":{"latest":1235,"latestDate":"2026-08-01","count":1235}
 
     function generateOne() {
       if (state.mode === "random") return generateRandom();
-      if (state.mode === "hot") return generateStat(0.4, 1.6);   // recent-weighted
-      return generateStat(1.2, 0.6);                              // all-time weighted
+      if (state.mode === "hot") return generateStat(0.35, 1.7);    // recent-weighted
+      if (state.mode === "balanced") return generateStat(1.0, 1.1); // all-time + recent balanced
+      return generateStat(1.5, 0.35);                              // all-time weighted
     }
 
     // ---------- explanation text ----------
@@ -489,9 +491,13 @@ window.LOTTO_DATA={"meta":{"latest":1235,"latestDate":"2026-08-01","count":1235}
       var bandTxt = res.pat ? res.pat.map(function (c, i) {
         return c ? c + "개(" + ["1~9","10번대","20번대","30번대","40번대"][i] + ")" : null;
       }).filter(Boolean).join(" + ") : "-";
-      var modeTxt = state.mode === "hot"
-        ? "<b>최근 상승 모드</b> · 최근 " + STATS.recentN + "회에 자주 나온 번호에 가중치를 크게 두었습니다."
-        : "<b>통계 기반 모드</b> · 전체 회차 출현 빈도에 가중치를 두었습니다.";
+      var modeTxt;
+      if (state.mode === "hot")
+        modeTxt = "<b>최근 상승 모드</b> · 최근 " + STATS.recentN + "회에 자주 나온 번호에 가중치를 크게 두었습니다.";
+      else if (state.mode === "balanced")
+        modeTxt = "<b>통계+최근 모드</b> · 전체 출현 빈도와 최근 " + STATS.recentN + "회 빈도를 균형 있게 함께 반영했습니다.";
+      else
+        modeTxt = "<b>통계 기반 모드</b> · 전체 회차 출현 빈도에 가중치를 두었습니다.";
       return modeTxt +
         "<br>· 구간 조합: <b>" + bandTxt + "</b> (실제 당첨에서 흔한 형태를 따라감)" +
         "<br>· 6개 합계: <b>" + res.sum + "</b> (당첨 다수가 100~175 구간)";
@@ -556,7 +562,7 @@ window.LOTTO_DATA={"meta":{"latest":1235,"latestDate":"2026-08-01","count":1235}
     }
 
     // ---------- history ----------
-    var MODE_LABEL = { stat: "📊 통계", hot: "🔥 최근", random: "🎲 무작위" };
+    var MODE_LABEL = { stat: "📊 통계", hot: "🔥 최근", balanced: "⚖️ 통계+최근", random: "🎲 무작위" };
     function loadHistory() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch (e) { return []; } }
     function timeLabel() {
       var d = new Date(), p = function (x) { return x < 10 ? "0" + x : "" + x; };

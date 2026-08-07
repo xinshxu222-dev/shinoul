@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#5b21b6" />
+  <meta name="description" content="로또 6/45 번호 추첨기 - 모바일에서 바로 사용하세요" />
+  <title>로또 번호 추첨기</title>
+  <style>
+    :root {
+      --bg1: #4c1d95;
+      --bg2: #6d28d9;
+      --card: rgba(255, 255, 255, 0.08);
+      --card-border: rgba(255, 255, 255, 0.15);
+      --text: #f5f3ff;
+      --muted: #c4b5fd;
+      --accent: #fbbf24;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo",
+        "Noto Sans KR", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: linear-gradient(160deg, var(--bg1), var(--bg2) 55%, #7c3aed);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      font-size: 1.6rem;
+      margin: 0 0 4px;
+      letter-spacing: -0.02em;
+    }
+
+    header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 22px 18px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+    }
+
+    .balls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      align-items: center;
+      min-height: 58px;
+      margin-bottom: 6px;
+    }
+
+    .ball {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 1.25rem;
+      color: #fff;
+      box-shadow: inset -3px -4px 6px rgba(0, 0, 0, 0.25),
+        0 3px 6px rgba(0, 0, 0, 0.3);
+      opacity: 0;
+      transform: scale(0.2) translateY(-14px);
+      animation: pop 0.45s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
+    }
+
+    @keyframes pop {
+      to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    .placeholder {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      border: 2px dashed rgba(255, 255, 255, 0.25);
+    }
+
+    /* Number color ranges (Korean lotto convention) */
+    .c1 { background: #fbc400; color: #3a2c00; } /* 1-10 yellow */
+    .c2 { background: #69c8f2; color: #073042; } /* 11-20 blue */
+    .c3 { background: #ff7272; }                 /* 21-30 red */
+    .c4 { background: #aaaaaa; }                 /* 31-40 gray */
+    .c5 { background: #b0d840; color: #223300; } /* 41-45 green */
+
+    .bonus-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      min-height: 34px;
+    }
+
+    .bonus-wrap .ball {
+      width: 44px;
+      height: 44px;
+      font-size: 1.05rem;
+    }
+
+    .plus {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    .stepper {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .stepper button {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--card-border);
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text);
+      font-size: 1.2rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .stepper span {
+      min-width: 46px;
+      text-align: center;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .toggle {
+      position: relative;
+      width: 46px;
+      height: 26px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.18);
+      cursor: pointer;
+      transition: background 0.2s;
+      flex-shrink: 0;
+    }
+
+    .toggle.on {
+      background: var(--accent);
+    }
+
+    .toggle::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.2s;
+    }
+
+    .toggle.on::after {
+      transform: translateX(20px);
+    }
+
+    .btn {
+      border: none;
+      border-radius: 16px;
+      padding: 16px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.08s, filter 0.15s;
+      color: #3a2c00;
+      background: linear-gradient(135deg, #fbbf24, #f59e0b);
+      box-shadow: 0 6px 18px rgba(245, 158, 11, 0.35);
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+      filter: brightness(0.95);
+    }
+
+    .btn.secondary {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.12);
+      box-shadow: none;
+      border: 1px solid var(--card-border);
+      padding: 12px;
+      font-size: 0.95rem;
+    }
+
+    .history {
+      width: 100%;
+      max-width: 440px;
+      margin-top: 22px;
+    }
+
+    .history-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .history-head button {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 0.82rem;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    .hist-item {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .hist-item .mini {
+      width: 30px;
+      height: 30px;
+      font-size: 0.8rem;
+      box-shadow: inset -2px -2px 3px rgba(0, 0, 0, 0.2);
+      opacity: 1;
+      transform: none;
+      animation: none;
+    }
+
+    .hist-item .plus { font-size: 1rem; }
+
+    .hist-time {
+      width: 100%;
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    footer {
+      margin-top: 26px;
+      color: var(--muted);
+      font-size: 0.72rem;
+      text-align: center;
+      line-height: 1.5;
+      max-width: 440px;
+    }
+
+    .empty {
+      color: var(--muted);
+      font-size: 0.85rem;
+      text-align: center;
+      padding: 8px 0;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🍀 로또 번호 추첨기</h1>
+    <p>1~45 중 6개 · 행운을 빌어요!</p>
+  </header>
+
+  <main class="card">
+    <div class="balls" id="balls" aria-live="polite">
+      <div class="placeholder"></div>
+      <div class="placeholder"></div>
+      <div class="placeholder"></div>
+      <div class="placeholder"></div>
+      <div class="placeholder"></div>
+      <div class="placeholder"></div>
+    </div>
+    <div class="bonus-wrap" id="bonusWrap" style="display:none;">
+      <span class="plus">+</span>
+      <span id="bonusBall"></span>
+    </div>
+
+    <div class="controls">
+      <div class="row">
+        <span>게임 수 (줄)</span>
+        <div class="stepper">
+          <button id="dec" aria-label="게임 수 감소">−</button>
+          <span id="gameCount">1</span>
+          <button id="inc" aria-label="게임 수 증가">+</button>
+        </div>
+      </div>
+      <div class="row">
+        <span>보너스 번호 표시</span>
+        <div class="toggle on" id="bonusToggle" role="switch" aria-checked="true"></div>
+      </div>
+      <button class="btn" id="drawBtn">번호 뽑기 🎲</button>
+      <button class="btn secondary" id="copyBtn">최근 결과 복사</button>
+    </div>
+  </main>
+
+  <section class="history" id="historySection" style="display:none;">
+    <div class="history-head">
+      <span>이전 추첨 기록</span>
+      <button id="clearBtn">전체 삭제</button>
+    </div>
+    <div id="historyList"></div>
+  </section>
+
+  <footer>
+    재미와 참고용 도구입니다. 번호는 완전 무작위로 생성되며 당첨을 보장하지 않습니다.<br />
+    홈 화면에 추가하면 앱처럼 사용할 수 있어요.
+  </footer>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var STORAGE_KEY = "lotto_history_v1";
+      var gameCount = 1;
+      var showBonus = true;
+      var lastResults = [];
+
+      var $ = function (id) { return document.getElementById(id); };
+
+      function colorClass(n) {
+        if (n <= 10) return "c1";
+        if (n <= 20) return "c2";
+        if (n <= 30) return "c3";
+        if (n <= 40) return "c4";
+        return "c5";
+      }
+
+      // Fisher-Yates draw of `k` unique numbers from 1..45
+      function drawNumbers() {
+        var pool = [];
+        for (var i = 1; i <= 45; i++) pool.push(i);
+        for (var j = pool.length - 1; j > 0; j--) {
+          var r = randInt(j + 1);
+          var tmp = pool[j];
+          pool[j] = pool[r];
+          pool[r] = tmp;
+        }
+        var picked = pool.slice(0, 7); // 6 main + 1 bonus
+        var main = picked.slice(0, 6).sort(function (a, b) { return a - b; });
+        var bonus = picked[6];
+        return { main: main, bonus: bonus };
+      }
+
+      // Cryptographically strong random int in [0, max)
+      function randInt(max) {
+        if (window.crypto && window.crypto.getRandomValues) {
+          var arr = new Uint32Array(1);
+          var limit = Math.floor(0xffffffff / max) * max;
+          var v;
+          do {
+            window.crypto.getRandomValues(arr);
+            v = arr[0];
+          } while (v >= limit);
+          return v % max;
+        }
+        return Math.floor(Math.random() * max);
+      }
+
+      function makeBall(n, cls, delay) {
+        var el = document.createElement("div");
+        el.className = "ball " + colorClass(n) + (cls ? " " + cls : "");
+        el.textContent = n;
+        if (delay != null) el.style.animationDelay = delay + "ms";
+        return el;
+      }
+
+      function render(result) {
+        var ballsEl = $("balls");
+        ballsEl.innerHTML = "";
+        result.main.forEach(function (n, i) {
+          ballsEl.appendChild(makeBall(n, null, i * 90));
+        });
+
+        var bonusWrap = $("bonusWrap");
+        if (showBonus) {
+          bonusWrap.style.display = "flex";
+          var bb = $("bonusBall");
+          bb.innerHTML = "";
+          bb.appendChild(makeBall(result.bonus, null, 6 * 90));
+        } else {
+          bonusWrap.style.display = "none";
+        }
+      }
+
+      function draw() {
+        var results = [];
+        for (var i = 0; i < gameCount; i++) results.push(drawNumbers());
+        lastResults = results;
+        // Show the first game in the big display
+        render(results[0]);
+        vibrate();
+        saveHistory(results);
+        renderHistory();
+      }
+
+      function vibrate() {
+        if (navigator.vibrate) navigator.vibrate(30);
+      }
+
+      function loadHistory() {
+        try {
+          return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveHistory(results) {
+        var hist = loadHistory();
+        var stamp = timeLabel();
+        results.forEach(function (r) {
+          hist.unshift({ main: r.main, bonus: r.bonus, t: stamp });
+        });
+        if (hist.length > 30) hist = hist.slice(0, 30);
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(hist));
+        } catch (e) {}
+      }
+
+      function timeLabel() {
+        var d = new Date();
+        function pad(x) { return x < 10 ? "0" + x : "" + x; }
+        return (
+          d.getFullYear() + "." + pad(d.getMonth() + 1) + "." + pad(d.getDate()) +
+          " " + pad(d.getHours()) + ":" + pad(d.getMinutes())
+        );
+      }
+
+      function renderHistory() {
+        var hist = loadHistory();
+        var section = $("historySection");
+        var list = $("historyList");
+        if (!hist.length) {
+          section.style.display = "none";
+          return;
+        }
+        section.style.display = "block";
+        list.innerHTML = "";
+        hist.forEach(function (h) {
+          var item = document.createElement("div");
+          item.className = "hist-item";
+
+          var time = document.createElement("div");
+          time.className = "hist-time";
+          time.textContent = h.t || "";
+          item.appendChild(time);
+
+          h.main.forEach(function (n) {
+            var b = document.createElement("div");
+            b.className = "ball mini " + colorClass(n);
+            b.textContent = n;
+            item.appendChild(b);
+          });
+          if (h.bonus != null) {
+            var plus = document.createElement("span");
+            plus.className = "plus";
+            plus.textContent = "+";
+            item.appendChild(plus);
+            var bonus = document.createElement("div");
+            bonus.className = "ball mini " + colorClass(h.bonus);
+            bonus.textContent = h.bonus;
+            item.appendChild(bonus);
+          }
+          list.appendChild(item);
+        });
+      }
+
+      function resultsToText() {
+        if (!lastResults.length) return "";
+        return lastResults
+          .map(function (r, i) {
+            var line = (lastResults.length > 1 ? (String.fromCharCode(65 + i) + ": ") : "") +
+              r.main.join(", ");
+            if (showBonus) line += "  + " + r.bonus;
+            return line;
+          })
+          .join("\n");
+      }
+
+      function copyResults() {
+        var text = resultsToText();
+        if (!text) {
+          flashBtn($("copyBtn"), "먼저 번호를 뽑으세요");
+          return;
+        }
+        var done = function () { flashBtn($("copyBtn"), "복사됨 ✓"); };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text, done); });
+        } else {
+          fallbackCopy(text, done);
+        }
+      }
+
+      function fallbackCopy(text, done) {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); done(); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+
+      function flashBtn(btn, msg) {
+        var original = btn.getAttribute("data-label") || btn.textContent;
+        btn.setAttribute("data-label", original);
+        btn.textContent = msg;
+        setTimeout(function () { btn.textContent = original; }, 1200);
+      }
+
+      // --- Event wiring ---
+      $("drawBtn").addEventListener("click", draw);
+      $("copyBtn").addEventListener("click", copyResults);
+
+      $("inc").addEventListener("click", function () {
+        if (gameCount < 5) { gameCount++; $("gameCount").textContent = gameCount; }
+      });
+      $("dec").addEventListener("click", function () {
+        if (gameCount > 1) { gameCount--; $("gameCount").textContent = gameCount; }
+      });
+
+      $("bonusToggle").addEventListener("click", function () {
+        showBonus = !showBonus;
+        this.classList.toggle("on", showBonus);
+        this.setAttribute("aria-checked", showBonus ? "true" : "false");
+        $("bonusWrap").style.display = showBonus && lastResults.length ? "flex" : "none";
+      });
+
+      $("clearBtn").addEventListener("click", function () {
+        try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+        renderHistory();
+      });
+
+      renderHistory();
+    })();
+  </script>
+</body>
+</html>

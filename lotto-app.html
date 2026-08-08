@@ -52,6 +52,15 @@
     .mode-btn.active {
       background: rgba(251, 191, 36, 0.16); border-color: var(--accent); color: var(--text);
     }
+    .mode-btn.flagship {
+      grid-column: 1 / -1;
+      background: linear-gradient(135deg, rgba(167,139,250,0.18), rgba(251,191,36,0.14));
+      border-color: rgba(167,139,250,0.5);
+    }
+    .mode-btn.flagship.active {
+      background: linear-gradient(135deg, rgba(167,139,250,0.32), rgba(251,191,36,0.28));
+      border-color: var(--accent);
+    }
 
     /* ---- Balls ---- */
     .balls {
@@ -204,6 +213,7 @@
       <div class="mode-btn" data-mode="hot">🔥 최근 상승<small>최근 30회 핫넘버</small></div>
       <div class="mode-btn" data-mode="balanced">⚖️ 통계+최근<small>둘을 함께 반영</small></div>
       <div class="mode-btn" data-mode="random">🎲 완전 무작위<small>공정 추첨</small></div>
+      <div class="mode-btn flagship" data-mode="hybrid">🎯 하이브리드<small>통계+최근 &amp; 나올 때가 된 번호 분석</small></div>
     </div>
 
     <div class="balls" id="balls">
@@ -260,6 +270,11 @@
     <button class="accordion-btn" id="moreStatsBtn">▾ 조합 패턴 더 보기</button>
     <div class="collapsible" id="moreStats" style="max-height:0">
       <div class="stat-block" style="margin-top:14px">
+        <p class="stat-title">🎯 슬슬 나올 때가 된 번호</p>
+        <p class="stat-desc">각 번호의 <b>평균 출현 주기</b>와 <b>마지막 등장 이후 경과 회차</b>를 비교했습니다. 평균보다 오래 안 나온 번호일수록 위쪽입니다. (하이브리드 모드가 이 값을 반영합니다)</p>
+        <div id="dueBars"></div>
+      </div>
+      <div class="stat-block">
         <p class="stat-title">자주 나온 구간대 조합</p>
         <p class="stat-desc">6개 번호가 (1~9 / 10번대 / 20번대 / 30번대 / 40번대)에 몇 개씩 걸쳤는지의 상위 패턴입니다.</p>
         <div id="bandPatterns"></div>
@@ -384,8 +399,50 @@ window.LOTTO_DATA={"meta":{"latest":1235,"latestDate":"2026-08-01","count":1235}
         var s = 0; for (j = 0; j < 6; j++) s += MAINS[i][j]; sums.push(s);
       }
 
+      // ---- gap / "dueness" analysis ----
+      // For each number: record the draw indices where it appeared, then derive
+      //  - avgGap   : average number of draws between consecutive appearances
+      //  - curGap   : draws elapsed since it last appeared (0 = appeared latest draw)
+      //  - dueRatio : curGap / avgGap  (>1 means overdue vs. its own rhythm)
+      var N = MAINS.length;
+      var positions = {};
+      for (n = 1; n <= 45; n++) positions[n] = [];
+      for (i = 0; i < N; i++)
+        for (j = 0; j < 6; j++) positions[MAINS[i][j]].push(i);
+
+      var avgGap = new Array(46).fill(0);
+      var curGap = new Array(46).fill(0);
+      var dueRatio = new Array(46).fill(0);
+      var dueWeight = new Array(46).fill(0); // normalized 0..1 for weighting
+      var n;
+      for (n = 1; n <= 45; n++) {
+        var pos = positions[n];
+        var k = pos.length;
+        if (k === 0) { avgGap[n] = N; curGap[n] = N; dueRatio[n] = 2; }
+        else {
+          // mean of consecutive gaps; fall back to overall rate if seen once
+          if (k > 1) {
+            var tot = 0;
+            for (i = 1; i < k; i++) tot += pos[i] - pos[i - 1];
+            avgGap[n] = tot / (k - 1);
+          } else {
+            avgGap[n] = N / k;
+          }
+          curGap[n] = (N - 1) - pos[k - 1];
+          dueRatio[n] = curGap[n] / Math.max(avgGap[n], 1);
+        }
+        // weight: 0 until ~0.7x of its rhythm, rising, saturating near 3x overdue
+        dueWeight[n] = Math.max(0, Math.min(dueRatio[n], 3) - 0.7) / 2.3;
+      }
+      // ranked list of "due" candidates (most overdue first)
+      var dueList = [];
+      for (n = 1; n <= 45; n++) dueList.push(n);
+      dueList.sort(function (a, b) { return dueRatio[b] - dueRatio[a]; });
+
       return { freq: freq, recFreq: recFreq, recentN: recentN,
-               bandList: bandList, oe: oe, sums: sums, draws: MAINS.length };
+               bandList: bandList, oe: oe, sums: sums, draws: N,
+               avgGap: avgGap, curGap: curGap, dueRatio: dueRatio,
+               dueWeight: dueWeight, dueList: dueList };
     }
 
     function rank(arr, desc) {
@@ -404,8 +461,9 @@ window.LOTTO_DATA={"meta":{"latest":1235,"latestDate":"2026-08-01","count":1235}
       return pool[weightedPick(w)].pat;
     }
 
-    // Build weights per number blending all-time + recent frequency.
-    function numberWeights(alpha, beta) {
+    // Build weights per number blending all-time + recent frequency + dueness.
+    function numberWeights(alpha, beta, gamma) {
+      gamma = gamma || 0;
       var w = new Array(46).fill(0);
       var maxF = Math.max.apply(null, STATS.freq.slice(1));
       var maxR = Math.max.apply(null, STATS.recFreq.slice(1)) || 1;
@@ -413,7 +471,8 @@ window.LOTTO_DATA={"meta":{"latest":1235,"latestDate":"2026-08-01","count":1235}
         // normalize to ~0..1 then blend, keep a floor so every number is possible
         var f = STATS.freq[n] / maxF;
         var r = STATS.recFreq[n] / maxR;
-        w[n] = 0.15 + alpha * f + beta * r;
+        var d = STATS.dueWeight[n]; // "슬슬 나올 때가 된" 정도 (0..1)
+        w[n] = 0.15 + alpha * f + beta * r + gamma * d;
       }
       return w;
     }
@@ -434,11 +493,11 @@ window.LOTTO_DATA={"meta":{"latest":1235,"latestDate":"2026-08-01","count":1235}
       return chosen;
     }
 
-    function generateStat(alpha, beta) {
+    function generateStat(alpha, beta, gamma) {
       var attempt = 0;
       while (attempt++ < 60) {
         var pat = samplePattern();
-        var weights = numberWeights(alpha, beta);
+        var weights = numberWeights(alpha, beta, gamma);
         var used = {}; var nums = [];
         var ok = true;
         for (var b = 0; b < 5; b++) {
@@ -478,9 +537,10 @@ window.LOTTO_DATA={"meta":{"latest":1235,"latestDate":"2026-08-01","count":1235}
 
     function generateOne() {
       if (state.mode === "random") return generateRandom();
-      if (state.mode === "hot") return generateStat(0.35, 1.7);    // recent-weighted
-      if (state.mode === "balanced") return generateStat(1.0, 1.1); // all-time + recent balanced
-      return generateStat(1.5, 0.35);                              // all-time weighted
+      if (state.mode === "hot") return generateStat(0.35, 1.7, 0);        // recent-weighted
+      if (state.mode === "balanced") return generateStat(1.0, 1.1, 0);    // all-time + recent
+      if (state.mode === "hybrid") return generateStat(0.9, 1.0, 1.5);    // balanced + dueness
+      return generateStat(1.5, 0.35, 0);                                  // all-time weighted
     }
 
     // ---------- explanation text ----------
@@ -491,16 +551,30 @@ window.LOTTO_DATA={"meta":{"latest":1235,"latestDate":"2026-08-01","count":1235}
       var bandTxt = res.pat ? res.pat.map(function (c, i) {
         return c ? c + "개(" + ["1~9","10번대","20번대","30번대","40번대"][i] + ")" : null;
       }).filter(Boolean).join(" + ") : "-";
-      var modeTxt;
+      var modeTxt, dueTxt = "";
       if (state.mode === "hot")
         modeTxt = "<b>최근 상승 모드</b> · 최근 " + STATS.recentN + "회에 자주 나온 번호에 가중치를 크게 두었습니다.";
       else if (state.mode === "balanced")
         modeTxt = "<b>통계+최근 모드</b> · 전체 출현 빈도와 최근 " + STATS.recentN + "회 빈도를 균형 있게 함께 반영했습니다.";
-      else
+      else if (state.mode === "hybrid") {
+        modeTxt = "<b>하이브리드 모드</b> · 전체·최근 빈도에 더해, 각 번호의 <b>평균 출현 주기 대비 미출현 기간</b>을 분석해 '슬슬 나올 때가 된' 번호를 함께 반영했습니다.";
+        // annotate which picked numbers are overdue (curGap >= avgGap)
+        var overdue = res.main.filter(function (n) { return STATS.dueRatio[n] >= 1; })
+          .sort(function (a, b) { return STATS.dueRatio[b] - STATS.dueRatio[a]; });
+        if (overdue.length) {
+          dueTxt = "<br>· 이번 조합 중 <b>나올 때가 됐다</b>고 본 번호: " +
+            overdue.map(function (n) {
+              return "<b>" + n + "</b>(" + STATS.curGap[n] + "회째 · 평균 " + STATS.avgGap[n].toFixed(1) + "회)";
+            }).join(", ");
+        } else {
+          dueTxt = "<br>· 이번 조합엔 특별히 오래 밀린 번호는 없었습니다.";
+        }
+      } else
         modeTxt = "<b>통계 기반 모드</b> · 전체 회차 출현 빈도에 가중치를 두었습니다.";
       return modeTxt +
         "<br>· 구간 조합: <b>" + bandTxt + "</b> (실제 당첨에서 흔한 형태를 따라감)" +
-        "<br>· 6개 합계: <b>" + res.sum + "</b> (당첨 다수가 100~175 구간)";
+        "<br>· 6개 합계: <b>" + res.sum + "</b> (당첨 다수가 100~175 구간)" +
+        dueTxt;
     }
 
     // ---------- rendering ----------
@@ -562,7 +636,7 @@ window.LOTTO_DATA={"meta":{"latest":1235,"latestDate":"2026-08-01","count":1235}
     }
 
     // ---------- history ----------
-    var MODE_LABEL = { stat: "📊 통계", hot: "🔥 최근", balanced: "⚖️ 통계+최근", random: "🎲 무작위" };
+    var MODE_LABEL = { stat: "📊 통계", hot: "🔥 최근", balanced: "⚖️ 통계+최근", hybrid: "🎯 하이브리드", random: "🎲 무작위" };
     function loadHistory() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch (e) { return []; } }
     function timeLabel() {
       var d = new Date(), p = function (x) { return x < 10 ? "0" + x : "" + x; };
@@ -655,6 +729,26 @@ window.LOTTO_DATA={"meta":{"latest":1235,"latestDate":"2026-08-01","count":1235}
       fillChips("botChips", botRank.slice(0, 7), "cold", STATS.freq);
       var recRank = rank(STATS.recFreq, true);
       fillChips("recentChips", recRank.slice(0, 7), "hot", STATS.recFreq);
+
+      // due numbers (most overdue vs. own average cycle)
+      var dueBox = $("dueBars"); dueBox.innerHTML = "";
+      var topDue = STATS.dueList.slice(0, 8);
+      var dueMax = STATS.dueRatio[topDue[0]] || 1;
+      topDue.forEach(function (n) {
+        var row = document.createElement("div"); row.className = "bar-row";
+        var l = document.createElement("span"); l.className = "lbl";
+        l.innerHTML = '<span class="ball mini ' + colorClass(n) +
+          '" style="display:inline-flex;width:22px;height:22px;font-size:0.66rem;vertical-align:middle;margin-right:5px">' +
+          n + '</span>' + STATS.curGap[n] + "회째";
+        var track = document.createElement("div"); track.className = "bar-track";
+        var f = document.createElement("div"); f.className = "bar-fill";
+        f.style.width = Math.min(100, STATS.dueRatio[n] / dueMax * 100) + "%";
+        track.appendChild(f);
+        var pc = document.createElement("span"); pc.className = "pct";
+        pc.textContent = "평균 " + STATS.avgGap[n].toFixed(1);
+        row.appendChild(l); row.appendChild(track); row.appendChild(pc);
+        dueBox.appendChild(row);
+      });
 
       // band patterns
       var bp = $("bandPatterns"); bp.innerHTML = "";
